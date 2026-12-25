@@ -1,17 +1,26 @@
 "use client";
 
 import { useState } from "react";
+import IncidentCapture from "../components/IncidentCapture";
 import { apiPost } from "../lib/api";
 
 export default function Page() {
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
+  const [photo, setPhoto] = useState("");
+  const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [captureKey, setCaptureKey] = useState(0);
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function submit() {
     if (!description.trim() || !location.trim()) {
       setMsg("Please fill all fields");
+      return;
+    }
+
+    if (!photo) {
+      setMsg("Please capture an incident photograph before submitting");
       return;
     }
 
@@ -22,11 +31,16 @@ export default function Page() {
       await apiPost("/incidents", {
         description,
         location,
+        photo,
+        ...coordinates,
       });
 
       setMsg("Incident reported successfully 🚨");
       setDescription("");
       setLocation("");
+      setPhoto("");
+      setCoordinates(null);
+      setCaptureKey((key) => key + 1);
     } catch (e: any) {
       setMsg(e?.message || "Failed to report incident");
     } finally {
@@ -61,6 +75,8 @@ export default function Page() {
           onChange={(e) => setLocation(e.target.value)}
           className="w-full border px-3 py-2"
         />
+
+        <IncidentCapture key={captureKey} photo={photo} onPhoto={setPhoto} onLocation={setCoordinates} onAddress={(address) => setLocation((current) => current.trim() ? current : address)} disabled={loading} />
 
         {/* Button */}
         <button

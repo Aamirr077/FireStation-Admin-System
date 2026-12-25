@@ -14,7 +14,11 @@ export function makeServer() {
   app.use(corsMw);
   app.options("*", corsMw);
 
-  app.use(express.json({ limit: "1mb" }));
+  // Incident capture has its own bounded photo payload parser.
+  app.use((req, res, next) => {
+    if (req.method === "POST" && /^\/incidents\/?$/.test(req.path)) return next();
+    return express.json({ limit: "1mb" })(req, res, next);
+  });
 
   app.get("/", (_req, res) => {
     res.send("Firestation API OK 🔥");

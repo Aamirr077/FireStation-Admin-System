@@ -17,6 +17,7 @@ const EnvSchema = z.object({
   CORS_ORIGIN_DRIVER: z.string(),
 
   // keep these if your app requires them; or make them optional for now
+  REVERSE_GEOCODING_URL: z.string().url().optional(),
   SUPABASE_URL: z.string().optional(),
   SUPABASE_SERVICE_ROLE: z.string().optional(),
   HOLIDAYTAXIS_BASE_URL: z.string().optional(),
