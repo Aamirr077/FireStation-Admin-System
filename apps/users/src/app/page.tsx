@@ -14,13 +14,13 @@ export default function Page() {
   const [loading, setLoading] = useState(false);
 
   async function submit() {
-    if (!description.trim() || !location.trim()) {
-      setMsg("Please fill all fields");
+    if (description.trim().length < 3) {
+      setMsg("Please enter a description of at least 3 characters");
       return;
     }
 
-    if (!photo) {
-      setMsg("Please capture an incident photograph before submitting");
+    if (location.trim() && location.trim().length < 3) {
+      setMsg("Enter an address of at least 3 characters, or leave it blank");
       return;
     }
 
@@ -29,9 +29,9 @@ export default function Page() {
 
     try {
       await apiPost("/incidents", {
-        description,
-        location,
-        photo,
+        description: description.trim(),
+        location: location.trim(),
+        photo: photo || undefined,
         ...coordinates,
       });
 
@@ -70,7 +70,7 @@ export default function Page() {
 
         {/* Location */}
         <input
-          placeholder="Location (e.g. Main street)"
+          placeholder="Incident address (optional)"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
           className="w-full border px-3 py-2"

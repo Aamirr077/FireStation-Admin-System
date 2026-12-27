@@ -96,7 +96,7 @@ export default function IncidentCapture({ photo, onPhoto, onLocation, onAddress,
 
   function locate() {
     if (!navigator.geolocation) {
-      setLocationMessage("Location unavailable. Enter the incident address manually.");
+      setLocationMessage("Location unavailable. You can you can enter the incident address manually.");
       return;
     }
     setLocating(true);
@@ -113,23 +113,23 @@ export default function IncidentCapture({ photo, onPhoto, onLocation, onAddress,
           onAddress(result.address);
           setLocationMessage(`Location captured: ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}. Address found; please review it.`);
         } else {
-          setLocationMessage(`Location captured: ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}. Enter the incident address manually.`);
+          setLocationMessage(`Location captured: ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}. You can you can enter the incident address manually.`);
         }
       }).catch(() => {
-        if (active.current) setLocationMessage(`Location captured: ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}. Address lookup unavailable; enter the address manually.`);
+        if (active.current) setLocationMessage(`Location captured: ${coordinates.latitude.toFixed(6)}, ${coordinates.longitude.toFixed(6)}. Address lookup unavailable; you can enter the address manually.`);
       });
     }, (error) => {
       if (!active.current) return;
       setLocationMessage(error.code === 1
-        ? "Location permission denied. Enter the incident address manually; you can still submit."
-        : "Could not obtain location. Enter the incident address manually; you can still submit.");
+        ? "Location permission denied. You can you can enter the incident address manually; you can still submit."
+        : "Could not obtain location. You can you can enter the incident address manually; you can still submit.");
       setLocating(false);
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   }
 
   return <div className="space-y-4">
     <div className="border p-3 space-y-3">
-      <div className="text-sm font-semibold">Incident photograph (required)</div>
+      <div className="text-sm font-semibold">Incident photograph (optional)</div>
       {photo && !cameraOpen && <img src={photo} alt="Captured incident preview" className="w-full max-h-72 object-contain rounded" />}
       {cameraOpen && <video ref={video} autoPlay playsInline muted onClick={() => video.current?.play()} className="w-full max-h-72 rounded" aria-label="Live camera preview" />}
       <div className="flex flex-wrap gap-2">
@@ -142,7 +142,7 @@ export default function IncidentCapture({ photo, onPhoto, onLocation, onAddress,
       {cameraMessage && <p role="alert" className="text-sm text-red-700">{cameraMessage}</p>}
     </div>
     <div className="border p-3 space-y-2">
-      <button type="button" disabled={disabled || locating} onClick={locate} className="border px-3 py-2 text-sm font-semibold disabled:opacity-50">{locating ? "Getting location…" : "Get My Location"}</button>
+      <button type="button" disabled={disabled || locating} onClick={locate} className="border px-3 py-2 text-sm font-semibold disabled:opacity-50">{locating ? "Getting location…" : "Get My Location (optional)"}</button>
       <p className="text-xs text-gray-500">Your location is captured once. Confirm the incident address above, which may differ from your position.</p>
       {locationMessage && <p role="status" className="text-sm break-words">{locationMessage}</p>}
     </div>

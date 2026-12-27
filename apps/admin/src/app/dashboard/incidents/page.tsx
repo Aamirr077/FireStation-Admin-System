@@ -166,7 +166,7 @@ export default function IncidentsPage() {
                       {i.description}
                     </div>
                     <div className="text-sm text-gray-500">
-                      {i.location}
+                      {i.location || "Address not provided"}
                     </div>
                     <div className="text-xs text-gray-500">Submitted: {i.created_at ? new Date(i.created_at).toLocaleString() : "Unavailable"}</div>
                     <IncidentLocation incident={i} />
@@ -231,7 +231,7 @@ function IncidentDetails({ incident, onClose }: { incident: Incident; onClose: (
     <div className="space-y-3 break-words">
       <p className="text-xs">ID: {incident.id}</p>
       <p><strong>Description:</strong> {incident.description}</p>
-      <p><strong>Reported address:</strong> {incident.location}</p>
+      <p><strong>Reported address:</strong> {incident.location || "Address not provided"}</p>
       <p><strong>Status:</strong> {incident.status}</p>
       <p><strong>Submitted:</strong> {incident.created_at ? new Date(incident.created_at).toLocaleString() : "Unavailable"}</p>
       <IncidentLocation incident={incident} />

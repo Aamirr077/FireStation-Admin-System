@@ -61,17 +61,21 @@ r.post(
   express.json({ limit: "3mb" }),
   ah(async (req, res) => {
     const body = validateBody(CreateIncidentSchema, req);
-    const photo = Buffer.from(body.photo.split(",")[1], "base64");
-    if (photo.length > 2 * 1024 * 1024 || photo.length < 4 ||
-        photo[0] !== 0xff || photo[1] !== 0xd8 ||
-        photo[photo.length - 2] !== 0xff || photo[photo.length - 1] !== 0xd9) {
-      return res.status(400).json({ error: "Provide a valid JPEG photograph under 2 MB" });
-    }
     const id = randomUUID();
-    const photoPath = `${id}/capture.jpg`;
-    const { error: uploadError } = await supabaseAdmin.storage.from(bucket)
-      .upload(photoPath, photo, { contentType: "image/jpeg", upsert: false });
-    if (uploadError) return res.status(500).json({ error: "Could not save photograph. Please try again." });
+    let photoPath: string | null = null;
+
+    if (body.photo) {
+      const photo = Buffer.from(body.photo.split(",")[1], "base64");
+      if (photo.length > 2 * 1024 * 1024 || photo.length < 4 ||
+          photo[0] !== 0xff || photo[1] !== 0xd8 ||
+          photo[photo.length - 2] !== 0xff || photo[photo.length - 1] !== 0xd9) {
+        return res.status(400).json({ error: "Provide a valid JPEG photograph under 2 MB" });
+      }
+      photoPath = `${id}/capture.jpg`;
+      const { error: uploadError } = await supabaseAdmin.storage.from(bucket)
+        .upload(photoPath, photo, { contentType: "image/jpeg", upsert: false });
+      if (uploadError) return res.status(500).json({ error: "Could not save photograph. Please try again." });
+    }
 
     const { data, error } = await supabaseAdmin
       .from("incidents")
@@ -88,7 +92,7 @@ r.post(
       .single();
 
     if (error) {
-      await supabaseAdmin.storage.from(bucket).remove([photoPath]);
+      if (photoPath) await supabaseAdmin.storage.from(bucket).remove([photoPath]);
       return res.status(500).json({ error: error.message });
     }
 

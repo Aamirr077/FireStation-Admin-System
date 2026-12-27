@@ -9,7 +9,7 @@
 
 ## Behavior
 
-- Public `POST /incidents` requires a JPEG data URL (`photo`) from the camera UI and accepts optional paired coordinates. Images are bounded to 2 MB and 1280 pixels on their longest edge in the capture UI. The backend checks payload size, MIME declaration, and JPEG boundary bytes; it does not verify incident content or prove image provenance.
+- Public `POST /incidents` requires a description and accepts an optional address, optional JPEG data URL (`photo`) from the camera UI, and optional paired coordinates. Missing addresses are stored as empty strings, and missing photos/coordinates as null. Images are bounded to 2 MB and 1280 pixels on their longest edge in the capture UI. The backend checks payload size, MIME declaration, and JPEG boundary bytes; it does not verify incident content or prove image provenance.
 - The backend stores photos at `<incident ID>/capture.jpg`. Incident insertion failures trigger image cleanup. Incident deletion also attempts image cleanup; a cleanup failure is logged for maintenance.
 - Admin list/detail endpoints return one-hour signed image links from private storage. The incident list refreshes every 15 seconds while visible. Reopen details to obtain a fresh link if a long-open image link expires.
 - Authenticated admin manual reporting uses `POST /incidents/manual` and remains usable without a camera. Existing development authentication bypass behavior is unchanged.
@@ -27,11 +27,11 @@ pnpm exec tsc --noEmit --incremental false -p apps/users/tsconfig.json
 pnpm exec tsc --noEmit --incremental false -p apps/admin/tsconfig.json
 ```
 
-Automated tests cover required photo validation, paired/ranged optional coordinates, address/description validation, authenticated manual creation, private image link retrieval, correct incident/photo associations, failed upload/save behavior, and reverse-geocoding fallback. Database/storage calls in route tests are mocks, not live Supabase verification.
+Automated tests cover optional photo validation and description-only submissions, paired/ranged optional coordinates, address/description validation, authenticated manual creation, private image link retrieval, correct incident/photo associations, failed upload/save behavior, and reverse-geocoding fallback. Database/storage calls in route tests are mocks, not live Supabase verification.
 
 Still perform the following against the configured database and supported phone/desktop browsers:
 
-- Camera permission granted, denied, unavailable; capture, preview, retake, cancel, and required-photo submission.
+- Camera permission granted, denied, unavailable; capture, preview, retake, cancel, and submission without a photo or address.
 - Location granted, denied, timeout; address lookup success/failure and manual address preservation.
 - Submit a real report and confirm its database fields, storage image, ID, timestamp, admin thumbnail/detail/map link, and automatic list refresh.
 - Check legacy incidents and admin manual creation, then dispatch/resolve with existing vehicles and confirm existing statuses and dashboard counts.

@@ -4,8 +4,8 @@ import { CreateIncidentSchema, ManualIncidentSchema } from "../src/modules/incid
 
 const valid = { description: "Building fire", location: "Main Street", photo: "data:image/jpeg;base64,/9j/2Q==" };
 
-test("public reporting requires a captured JPEG", () => {
-  assert.equal(CreateIncidentSchema.safeParse({ description: valid.description, location: valid.location }).success, false);
+test("public reporting accepts omitted photos but validates supplied JPEGs", () => {
+  assert.equal(CreateIncidentSchema.safeParse({ description: valid.description, location: valid.location }).success, true);
   assert.equal(CreateIncidentSchema.safeParse({ ...valid, photo: "https://example.com/photo.jpg" }).success, false);
   assert.equal(CreateIncidentSchema.safeParse({ ...valid, photo: "data:image/png;base64,AAAA" }).success, false);
   assert.equal(CreateIncidentSchema.safeParse(valid).success, true);
@@ -21,7 +21,10 @@ test("location is optional but must be a valid coordinate pair", () => {
 
 test("description, address and photo size are validated; admin manual fields stay compatible", () => {
   assert.equal(CreateIncidentSchema.safeParse({ ...valid, description: "   " }).success, false);
-  assert.equal(CreateIncidentSchema.safeParse({ ...valid, location: "   " }).success, false);
+  assert.equal(CreateIncidentSchema.safeParse({ ...valid, location: "   " }).success, true);
+  assert.equal(CreateIncidentSchema.safeParse({ ...valid, location: "ab" }).success, false);
+  assert.equal(CreateIncidentSchema.parse({ description: valid.description }).location, "");
+  assert.equal(ManualIncidentSchema.safeParse({ description: valid.description }).success, false);
   assert.equal(CreateIncidentSchema.safeParse({ ...valid, photo: "x".repeat(2800001) }).success, false);
   assert.deepEqual(ManualIncidentSchema.parse({ description: " Fire ", location: " Main Street " }), { description: "Fire", location: "Main Street" });
 });
@@ -72,7 +75,18 @@ test("incident routes associate photos and coordinates, protect manual creation,
       next();
     });
   }
-  assert.equal((await invoke("post", "/", { description: valid.description, location: valid.location })).status, 400);
+  const descriptionOnly = await invoke("post", "/", { description: valid.description });
+  assert.equal(descriptionOnly.status, 200);
+  assert.equal(descriptionOnly.body.location, "");
+  assert.equal(descriptionOnly.body.photo_path, null);
+  assert.equal(descriptionOnly.body.latitude, null);
+  assert.equal(descriptionOnly.body.longitude, null);
+  assert.equal((await invoke("post", "/", { description: valid.description, location: valid.location })).status, 200);
+  assert.equal((await invoke("post", "/", { description: valid.description, latitude: 0, longitude: 120 })).status, 200);
+  assert.equal(inserted.photo_path, null);
+  assert.equal(inserted.latitude, 0);
+  assert.equal(inserted.longitude, 120);
+  assert.equal((await invoke("post", "/", { description: " " })).status, 400);
   assert.equal((await invoke("post", "/", { ...valid, photo: "data:image/jpeg;base64,AAAA" })).status, 400);
   assert.equal(uploads.length, 0);
   const created = await invoke("post", "/", { ...valid, latitude: 0, longitude: 120 });
@@ -94,8 +108,13 @@ test("incident routes associate photos and coordinates, protect manual creation,
   failInsert = true;
   assert.equal((await invoke("post", "/", valid)).status, 500);
   assert.equal(removed.at(-1), uploads.at(-1));
+  const cleanupCount = removed.length;
+  assert.equal((await invoke("post", "/", { description: valid.description })).status, 500);
+  assert.equal(removed.length, cleanupCount);
   failInsert = false;
   uploadFails = true;
+  // Reports without photos bypass storage even when uploads are unavailable.
+  assert.equal((await invoke("post", "/", { description: valid.description })).status, 200);
   assert.equal((await invoke("post", "/", valid)).status, 500);
   assert.equal((await invoke("post", "/reverse-geocode", { latitude: 0, longitude: 0 })).body.address, null);
 });
